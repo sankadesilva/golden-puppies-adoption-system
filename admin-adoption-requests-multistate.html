@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Adoption Requests</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        /* Multistate Box Container */
+        .multistate-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .state-content {
+            display: none;
+            padding: 20px;
+        }
+
+        .state-content.active {
+            display: block;
+        }
+
+        /* Loading State */
+        .loading-container {
+            text-align: center;
+            padding: 50px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Requests List */
+        .requests-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .requests-repeater {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .request-item {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .request-item:hover {
+            background: #e9ecef;
+            cursor: pointer;
+        }
+
+        .puppy-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .status-evaluation { background: #fff3cd; color: #856404; }
+        .status-waiting_for_signature { background: #d1ecf1; color: #0c5460; }
+        .status-waiting_for_final_payment { background: #d4edda; color: #155724; }
+        .status-completed { background: #c3e6cb; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+
+        .email {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .view-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .view-btn:hover {
+            background: #2980b9;
+        }
+
+        /* Request Details */
+        .details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .back-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .back-btn:hover {
+            background: #5a6268;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .puppy-section, .applicant-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .rejection-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .rejection-note {
+            background: white;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .rejection-note p {
+            margin: 10px 0 0 0;
+            color: #2c3e50;
+            line-height: 1.5;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .puppy-image {
+            width: 200px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #6c757d;
+        }
+
+        .info-value {
+            color: #2c3e50;
+        }
+
+        /* Admin Actions */
+        .admin-actions {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .actions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .action-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .template-dropdown {
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            background: white;
+        }
+
+        .action-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-primary:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        .btn-success { background: #27ae60; color: white; }
+        .btn-success:hover { background: #229954; }
+        .btn-success:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-warning:hover { background: #e67e22; }
+        .btn-warning:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-danger:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .note-textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            resize: vertical;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .request-item {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .actions-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Adoption Requests Admin</h1>
+            <p>Manage puppy adoption requests and contracts</p>
+        </div>
+
+        <!-- Multistate Box Container -->
+        <div id="multistateBox" class="multistate-container">
+            <!-- State 1: Loading State -->
+            <div class="state-content" data-state="state1">
+                <div class="loading-container">
+                    <div class="spinner"></div>
+                    <p>Loading adoption requests...</p>
+                </div>
+            </div>
+
+            <!-- State 2: Requests List -->
+            <div class="state-content" data-state="state2">
+                <div class="requests-header">
+                    <h2>Adoption Requests</h2>
+                </div>
+                
+                <div id="requestsRepeater" class="requests-repeater">
+                    <!-- Repeater will be configured in Wix Editor -->
+                    <div class="request-item">
+                        <div class="puppy-name" id="puppyName">Puppy Name</div>
+                        <div class="status" id="requestStatus">Status</div>
+                        <div class="email" id="applicantEmail">Email</div>
+                        <button class="view-btn" id="viewDetailsBtn">View Details</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reserved State: Request Details -->
+            <div class="state-content" data-state="reservedState">
+                <div class="details-header">
+                    <h2>Request Details</h2>
+                    <button id="backToListBtn" class="back-btn">Back to List</button>
+                </div>
+
+                <div class="details-grid">
+                    <!-- Puppy Section -->
+                    <div class="puppy-section">
+                        <div class="section-title">Puppy Information</div>
+                        <img id="puppyImage" class="puppy-image" src="" alt="Puppy">
+                        
+                        <div class="info-row">
+                            <span class="info-label">Name:</span>
+                            <span id="puppyName" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Breed:</span>
+                            <span id="puppyBreed" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Age:</span>
+                            <span id="puppyAge" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Price:</span>
+                            <span id="puppyPrice" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Status:</span>
+                            <span id="requestStatus" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Availability:</span>
+                            <span id="availabilityStatus" class="info-value">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Applicant Section -->
+                    <div class="applicant-section">
+                        <div class="section-title">Applicant Information</div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">Name:</span>
+                            <span id="applicantName" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Email:</span>
+                            <span id="applicantEmail" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Phone:</span>
+                            <span id="applicantPhone" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Total Price:</span>
+                            <span id="totalPrice" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Deposit Paid:</span>
+                            <span id="depositPaid" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Remaining Payment:</span>
+                            <span id="remainingPayment" class="info-value">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Actions -->
+                <div class="admin-actions">
+                    <div class="section-title">Admin Actions</div>
+                    
+                    <div class="actions-grid">
+                        <div class="action-group">
+                            <label for="templateDropdown">Select Template:</label>
+                            <select id="templateDropdown" class="template-dropdown">
+                                <option value="">Choose a template...</option>
+                            </select>
+                            <button id="contractTaskBtn" class="action-btn btn-primary" disabled>
+                                Setup Contract Task
+                            </button>
+                        </div>
+                        
+                        <div class="action-group">
+                            <button id="viewContractBtn" class="action-btn btn-success" disabled>
+                                View Contract
+                            </button>
+                            <button id="rejectContractBtn" class="action-btn btn-warning" disabled>
+                                Reject Contract
+                            </button>
+                            <button id="approveFinalizeBtn" class="action-btn btn-success" disabled>
+                                Approve & Finalize
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rejected State: Rejected Request Details -->
+            <div class="state-content" data-state="rejectedState">
+                <div class="details-header">
+                    <h2>Rejected Request Details</h2>
+                    <button id="backToListBtn" class="back-btn">Back to List</button>
+                </div>
+
+                <div class="details-grid">
+                    <!-- Puppy Section -->
+                    <div class="puppy-section">
+                        <div class="section-title">Puppy Information</div>
+                        <img id="puppyImage" class="puppy-image" src="" alt="Puppy">
+                        
+                        <div class="info-row">
+                            <span class="info-label">Name:</span>
+                            <span id="puppyName" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Breed:</span>
+                            <span id="puppyBreed" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Age:</span>
+                            <span id="puppyAge" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Price:</span>
+                            <span id="puppyPrice" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Status:</span>
+                            <span id="requestStatus" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Availability:</span>
+                            <span id="availabilityStatus" class="info-value">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Applicant Section -->
+                    <div class="applicant-section">
+                        <div class="section-title">Applicant Information</div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">Name:</span>
+                            <span id="applicantName" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Email:</span>
+                            <span id="applicantEmail" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Phone:</span>
+                            <span id="applicantPhone" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Total Price:</span>
+                            <span id="totalPrice" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Deposit Paid:</span>
+                            <span id="depositPaid" class="info-value">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Remaining Payment:</span>
+                            <span id="remainingPayment" class="info-value">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rejection Note Section -->
+                <div id="rejectionNoteContainer" class="rejection-section">
+                    <div class="section-title">Rejection Information</div>
+                    <div class="rejection-note">
+                        <strong>Rejection Reason:</strong>
+                        <p id="rejectionNote">-</p>
+                    </div>
+                </div>
+
+                <!-- Admin Actions for Rejected State -->
+                <div class="admin-actions">
+                    <div class="section-title">Admin Actions</div>
+                    
+                    <div class="actions-grid">
+                        <div class="action-group">
+                            <label for="templateDropdown">Select Template:</label>
+                            <select id="templateDropdown" class="template-dropdown">
+                                <option value="">Choose a template...</option>
+                            </select>
+                            <button id="contractTaskBtn" class="action-btn btn-primary">
+                                Create New Contract
+                            </button>
+                        </div>
+                        
+                        <div class="action-group">
+                            <button id="viewContractBtn" class="action-btn btn-success" disabled>
+                                View Contract
+                            </button>
+                            <button id="rejectContractBtn" class="action-btn btn-warning" disabled>
+                                Reject Contract
+                            </button>
+                            <button id="approveFinalizeBtn" class="action-btn btn-success" disabled>
+                                Approve & Finalize
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reject Contract Modal -->
+    <div id="rejectModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">Reject Contract</span>
+                <span class="close" onclick="hideRejectModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p>Please provide a reason for rejecting this contract. This note will be visible to the client.</p>
+                <textarea id="noteTextarea" class="note-textarea" placeholder="Enter rejection reason..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelRejectBtn" class="action-btn btn-primary">Cancel</button>
+                <button id="confirmRejectBtn" class="action-btn btn-danger">Reject Contract</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="admin-adoption-requests.js"></script>
+</body>
+</html> 
